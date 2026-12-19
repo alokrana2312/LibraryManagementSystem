@@ -1,0 +1,393 @@
+
+package org.librarymanagement.server;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.databind.SerializationFeature;
+
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpExchange;
+
+import org.librarymanagement.dao.BookDAO;
+import org.librarymanagement.dao.MemberDAO;
+import org.librarymanagement.dao.BookIssueDAO;
+
+import org.librarymanagement.model.Book;
+import org.librarymanagement.model.Member;
+import org.librarymanagement.model.BookIssue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+
+import java.net.InetSocketAddress;
+
+import java.nio.charset.StandardCharsets;
+
+import java.sql.SQLException;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public class BookApiServer {
+
+    // Create ObjectMapper and register Java date support
+    // Create ObjectMapper and configure date format
+    private static final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+    public static void main(String[] args) {
+
+        try {
+
+            // Create HTTP server on port 8080
+            HttpServer server = HttpServer.create(
+                    new InetSocketAddress(8080), 0
+            );
+
+            // =================================================
+            // BOOK INSERT API
+            // =================================================
+
+            // Register the books API endpoint
+            server.createContext("/books", exchange -> {
+
+                // Get HTTP request method
+                String method = exchange.getRequestMethod();
+
+                System.out.println("Book API Request Method: " + method);
+
+                if (method.equals("POST")) {
+
+                    try {
+
+                        // Read JSON data from request body
+                        InputStream requestBody = exchange.getRequestBody();
+
+                        // Convert JSON into Book object
+                        Book book = objectMapper.readValue(
+                                requestBody, Book.class
+                        );
+
+                        // Print received book details
+                        System.out.println("Book received successfully!");
+                        System.out.println("Title: " + book.getTitle());
+                        System.out.println("Author: " + book.getAuthor());
+                        System.out.println("Total Copies: " + book.getTotalCopies());
+                        System.out.println("Available Copies: " + book.getAvailableCopies());
+
+                        // Create BookDAO object
+                        BookDAO bookDAO = new BookDAO();
+
+                        // Save book into PostgreSQL database
+                        int generatedId = bookDAO.addBook(book);
+
+                        // Print generated book ID
+                        System.out.println("Book saved successfully!");
+                        System.out.println("Generated Book ID: " + generatedId);
+
+                        // Prepare response data
+                        Map<String, Object> responseData = new HashMap<>();
+
+                        responseData.put("message", "Book saved successfully");
+                        responseData.put("bookId", generatedId);
+                        responseData.put("title", book.getTitle());
+                        responseData.put("author", book.getAuthor());
+
+                        // Convert Java Map into JSON string
+                        String response = objectMapper.writeValueAsString(
+                                responseData
+                        );
+
+                        // HTTP 201 means resource created
+                        sendResponse(exchange, 201, response);
+
+                    } catch (SQLException e) {
+
+                        // Print database error
+                        System.out.println("Book could not be saved!");
+                        e.printStackTrace();
+
+                        sendResponse(
+                                exchange,
+                                500,
+                                "{\"message\":\"Failed to save book\"}"
+                        );
+
+                    } catch (Exception e) {
+
+                        // Handle JSON or other errors
+                        System.out.println("Invalid book data!");
+                        e.printStackTrace();
+
+                        sendResponse(
+                                exchange,
+                                400,
+                                "{\"message\":\"Invalid book data\"}"
+                        );
+                    }
+
+                } else {
+
+                    // Handle unsupported HTTP methods
+                    sendResponse(
+                            exchange,
+                            405,
+                            "{\"message\":\"Method not allowed\"}"
+                    );
+                }
+            });
+
+            // =================================================
+            // MEMBER INSERT API
+            // =================================================
+
+            // Register the members API endpoint
+            server.createContext("/members", exchange -> {
+
+                // Get HTTP request method
+                String method = exchange.getRequestMethod();
+
+                System.out.println("Member API Request Method: " + method);
+
+                if (method.equals("POST")) {
+
+                    try {
+
+                        // Read JSON data from request body
+                        InputStream requestBody = exchange.getRequestBody();
+
+                        // Convert JSON into Member object
+                        Member member = objectMapper.readValue(
+                                requestBody, Member.class
+                        );
+
+                        // Print received member details
+                        System.out.println("Member received successfully!");
+                        System.out.println("Name: " + member.getName());
+                        System.out.println("Email: " + member.getEmail());
+                        System.out.println("Phone: " + member.getPhone());
+
+                        // Create MemberDAO object
+                        MemberDAO memberDAO = new MemberDAO();
+
+                        // Save member into PostgreSQL database
+                        int generatedId = memberDAO.addMember(member);
+
+                        // Print generated member ID
+                        System.out.println("Member saved successfully!");
+                        System.out.println("Generated Member ID: " + generatedId);
+
+                        // Prepare response data
+                        Map<String, Object> responseData = new HashMap<>();
+
+                        responseData.put("message", "Member saved successfully");
+                        responseData.put("memberId", generatedId);
+                        responseData.put("name", member.getName());
+                        responseData.put("email", member.getEmail());
+                        responseData.put("phone", member.getPhone());
+
+                        // Convert Java Map into JSON string
+                        String response = objectMapper.writeValueAsString(
+                                responseData
+                        );
+
+                        // HTTP 201 means resource created
+                        sendResponse(exchange, 201, response);
+
+                    } catch (SQLException e) {
+
+                        // Check duplicate email error
+                        if ("23505".equals(e.getSQLState())) {
+
+                            System.out.println("Duplicate email detected!");
+
+                            sendResponse(
+                                    exchange,
+                                    409,
+                                    "{\"message\":\"Email already exists. Please use a different email.\"}"
+                            );
+
+                        } else {
+
+                            // Print database error
+                            System.out.println("Member could not be saved!");
+                            e.printStackTrace();
+
+                            sendResponse(
+                                    exchange,
+                                    500,
+                                    "{\"message\":\"Failed to save member\"}"
+                            );
+                        }
+
+                    } catch (Exception e) {
+
+                        // Handle JSON or other errors
+                        System.out.println("Invalid member data!");
+                        e.printStackTrace();
+
+                        sendResponse(
+                                exchange,
+                                400,
+                                "{\"message\":\"Invalid member data\"}"
+                        );
+                    }
+
+                } else {
+
+                    // Handle unsupported HTTP methods
+                    sendResponse(
+                            exchange,
+                            405,
+                            "{\"message\":\"Method not allowed\"}"
+                    );
+                }
+            });
+
+            // =================================================
+            // BOOK ISSUE INSERT API
+            // =================================================
+
+            // Register the book issue API endpoint
+            server.createContext("/book-issues", exchange -> {
+
+                // Get HTTP request method
+                String method = exchange.getRequestMethod();
+
+                System.out.println("Book Issue API Request Method: " + method);
+
+                if (method.equals("POST")) {
+
+                    try {
+
+                        // Read JSON data from request body
+                        InputStream requestBody = exchange.getRequestBody();
+
+                        // Convert JSON into BookIssue object
+                        BookIssue bookIssue = objectMapper.readValue(
+                                requestBody, BookIssue.class
+                        );
+
+                        // Print received book issue details
+                        System.out.println("Book issue received successfully!");
+                        System.out.println("Book ID: " + bookIssue.getBookId());
+                        System.out.println("Member ID: " + bookIssue.getMemberId());
+                        System.out.println("Due Date: " + bookIssue.getDueDate());
+
+                        // Create BookIssueDAO object
+                        BookIssueDAO bookIssueDAO = new BookIssueDAO();
+
+                        // Save book issue into PostgreSQL database
+                        int generatedId = bookIssueDAO.addBookIssue(bookIssue);
+
+                        // Print generated issue ID
+                        System.out.println("Book issue saved successfully!");
+                        System.out.println("Generated Issue ID: " + generatedId);
+
+                        // Prepare response data
+                        Map<String, Object> responseData = new HashMap<>();
+
+                        responseData.put("message", "Book issue saved successfully");
+                        responseData.put("issueId", generatedId);
+                        responseData.put("bookId", bookIssue.getBookId());
+                        responseData.put("memberId", bookIssue.getMemberId());
+                        responseData.put("dueDate", bookIssue.getDueDate());
+
+                        // Convert Java Map into JSON string
+                        String response = objectMapper.writeValueAsString(
+                                responseData
+                        );
+
+                        // HTTP 201 means resource created
+                        sendResponse(exchange, 201, response);
+
+                    } catch (SQLException e) {
+
+                        // Print database error
+                        System.out.println("Book issue could not be saved!");
+                        e.printStackTrace();
+
+                        sendResponse(
+                                exchange,
+                                500,
+                                "{\"message\":\"Failed to save book issue\"}"
+                        );
+
+                    } catch (Exception e) {
+
+                        // Handle JSON or other errors
+                        System.out.println("Invalid book issue data!");
+                        e.printStackTrace();
+
+                        sendResponse(
+                                exchange,
+                                400,
+                                "{\"message\":\"Invalid book issue data\"}"
+                        );
+                    }
+
+                } else {
+
+                    // Handle unsupported HTTP methods
+                    sendResponse(
+                            exchange,
+                            405,
+                            "{\"message\":\"Method not allowed\"}"
+                    );
+                }
+            });
+
+            // =================================================
+            // START HTTP SERVER
+            // =================================================
+
+            // Start HTTP server
+            server.start();
+
+            System.out.println("Library API server started!");
+            System.out.println("Server URL: http://localhost:8080");
+
+        } catch (IOException e) {
+
+            // Print server startup error
+            System.out.println("Server could not start!");
+            e.printStackTrace();
+        }
+    }
+
+    // =================================================
+    // COMMON RESPONSE METHOD
+    // =================================================
+
+    // Send HTTP response to client
+    private static void sendResponse(
+            HttpExchange exchange,
+            int statusCode,
+            String response
+    ) throws IOException {
+
+        // Set response content type
+        exchange.getResponseHeaders().set(
+                "Content-Type",
+                "application/json; charset=UTF-8"
+        );
+
+        // Convert response into bytes
+        byte[] responseBytes = response.getBytes(
+                StandardCharsets.UTF_8
+        );
+
+        // Send HTTP status and response length
+        exchange.sendResponseHeaders(
+                statusCode,
+                responseBytes.length
+        );
+
+        // Send response body
+        try (OutputStream outputStream = exchange.getResponseBody()) {
+            outputStream.write(responseBytes);
+        }
+    }
+}
