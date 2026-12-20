@@ -19,7 +19,7 @@ import org.librarymanagement.model.BookIssue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-
+import java.lang.reflect.Method;
 import java.net.InetSocketAddress;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class BookApiServer {
@@ -57,8 +58,50 @@ public class BookApiServer {
                 String method = exchange.getRequestMethod();
 
                 System.out.println("Book API Request Method: " + method);
+                // =================================================
+                // BOOK GET API
+                // =================================================
+                if(method.equals("GET")){
+                    try{
+                        // create bookdao objec
+                        BookDAO bookDAO = new BookDAO();
 
-                if (method.equals("POST")) {
+                        // Retrieve all books from PostgreSQL
+                        List<Book> books = bookDAO.getAllBooks();
+
+                        // print retrieved books count
+                        System.out.println("Total books retrieved: " + books.size());
+
+                        // convert java book list into json
+                        String response = objectMapper.writeValueAsString(books);
+
+                        // HTTP 200 means successful request
+                        sendResponse(exchange, 200, response);
+
+                        System.out.println("Books retreived successfully!");
+                    }catch (SQLException e){
+                        // print database error
+                        System.out.println("failed to retriever books!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to retrieve books\"}"
+                        );
+                    } catch (Exception e) {
+                        // handle other errors
+                        System.out.println("Something went wrong!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Internal server error\"}"
+                        );
+                    }
+                }
+
+                // =================================================
+                // BOOK POST API
+                // =================================================
+                else if (method.equals("POST")) {
 
                     try {
 
@@ -128,6 +171,78 @@ public class BookApiServer {
                         );
                     }
 
+                }
+                //======================================================
+                //    BOOK UPDATE API
+                //======================================================
+                else if (method.equals("PUT")) {
+                    try {
+                        // Read JSON data from request body
+                        InputStream requestBody = exchange.getRequestBody();
+
+                        // Convert JSON into Book object
+                        Book book = objectMapper.readValue(
+                                requestBody, Book.class
+
+                        );
+                        // Print received book details
+                        System.out.println("Book update request received!");
+                        System.out.println("Book ID: " + book.getBookId());
+                        System.out.println("Title: " + book.getTitle());
+                        System.out.println("Author: " + book.getAuthor());
+
+                        // Create BookDAO object
+                        BookDAO bookDAO = new BookDAO();
+
+                        // Update existing book in PostgreSQL
+                        boolean update = bookDAO.updateBook(book);
+
+                        if (update){
+                            // Prepare response data
+                            Map<String,Object> responseData = new HashMap<>();
+
+                            responseData.put("message", "Book updated successfully");
+                            responseData.put("bookId", book.getBookId());
+                            responseData.put("title", book.getTitle());
+                            responseData.put("author", book.getAuthor());
+                            responseData.put("totalCopies", book.getTotalCopies());
+                            responseData.put("availableCopies",book.getAvailableCopies());
+
+                            // Convert Java Map into JSON string
+                            String response = objectMapper.writeValueAsString(responseData);
+
+                            // HTTP 200 means successfull update
+                            sendResponse(exchange,200,response);
+
+                            System.out.println("Book updated successfully!");
+                        }
+                        else {
+
+                            // Book ID does not exist
+                            sendResponse(exchange,404,
+                                    "{\"message\":\"Book not found\"}"
+                            );
+                            System.out.println("Book not found!");
+                        }
+
+                    }catch (SQLException e){
+                        // print database error
+                        System.out.println("Book update failed!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to update book\"}"
+                        );
+                    } catch (Exception e) {
+                        // Handle JSON or other errors
+                        System.out.println("Invalid book data!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,400,
+                                "{\"message\":\"Invalid book data\"}"
+                        );
+                    }
+
                 } else {
 
                     // Handle unsupported HTTP methods
@@ -140,7 +255,7 @@ public class BookApiServer {
             });
 
             // =================================================
-            // MEMBER INSERT API
+            // MEMBER API
             // =================================================
 
             // Register the members API endpoint
@@ -150,8 +265,49 @@ public class BookApiServer {
                 String method = exchange.getRequestMethod();
 
                 System.out.println("Member API Request Method: " + method);
+                // =================================================
+                // MEMBER GET API
+                // =================================================
+                if(method.equals("GET")){
+                    try{
+                        // create bookdao object
+                        MemberDAO memberDAO = new MemberDAO();
 
-                if (method.equals("POST")) {
+                        // Retrieve all member from PostgreSQL
+                        List<Member> members = memberDAO.getAllMembers();
+
+                        // print retrieved member count
+                        System.out.println("Total membes retrieved: " + members.size());
+
+                        // convert java member list into JSON
+                        String response = objectMapper.writeValueAsString(members);
+
+                        // HTTP 200 means successful request
+                        sendResponse(exchange, 200, response);
+                        System.out.println("Members retreived successfully!");
+
+                    }catch (SQLException e){
+                        // print database error
+                        System.out.println("failed to retriever membes!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to retrieve members\"}"
+                        );
+                    } catch (Exception e) {
+                        // handle other errors
+                        System.out.println("Something went wrong!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Internal server error\"}"
+                        );
+                    }
+                }
+                // =================================================
+                // MEMBER POST API
+                // =================================================
+                else if (method.equals("POST")) {
 
                     try {
 
@@ -234,6 +390,86 @@ public class BookApiServer {
                                 "{\"message\":\"Invalid member data\"}"
                         );
                     }
+                }
+                // =================================================
+               // MEMBER UPDATE API
+               // =================================================
+                else if (method.equals("PUT")) {
+
+                    try{
+
+                        // Read JSON data from request body
+                        InputStream requestBody = exchange.getRequestBody();
+
+                        // Convert JSON into member object
+                        Member member = objectMapper.readValue(
+                                requestBody, Member.class
+                        );
+                        // Print received member details
+                        System.out.println("Member update request received!");
+                        System.out.println("Member ID: " + member.getMemberId());
+                        System.out.println("Name: " + member.getName());
+                        System.out.println("Email: " + member.getEmail());
+                        System.out.println("Phone: " + member.getPhone());
+
+                        // Create MemberDao object
+                        MemberDAO memberDAO = new MemberDAO();
+
+                        // Update existing member in PostgreSQL
+                        boolean update = memberDAO.updateMember(member);
+
+                        if(update){
+                            // prepare response data
+                            Map<String, Object> responseData = new HashMap<>();
+
+                            responseData.put("message", "Member updated successfully!");
+                            responseData.put("messageId", member.getMemberId());
+                            responseData.put("name", member.getName());
+                            responseData.put("email", member.getEmail());
+                            responseData.put("phone", member.getPhone());
+
+                            // convert java map into JSON string
+                            String response = objectMapper.writeValueAsString(
+                                    responseData
+                            );
+
+                            // HTTP 200 means successfull update
+                            sendResponse(exchange,200,response);
+
+                            System.out.println("Member updated successfully!");
+                        }
+                        else {
+                            //Member ID does not exist
+                            sendResponse(exchange, 404,
+                                    "{\"message\":\"Member not found\"}"
+                            );
+                            System.out.println("Member not found!");
+                        }
+                    }catch(SQLException e){
+                        // print database error
+                        System.out.println("Member update failed!");
+                        e.printStackTrace();
+
+                        // handle duplicate email error
+                        if("23505".equals(e.getSQLState())){
+                            sendResponse(exchange,409,
+                                    "{\"message\":\"Email already exists\"}"
+                            );
+                        }else {
+                            sendResponse(exchange,500,
+                                    "{\"message\":\"Failed to update member\"}"
+                            );
+                        }
+                    } catch (Exception e) {
+
+                        // Handle JSON or other errors
+                        System.out.println("Invalid member data!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange, 400,
+                                "{\"message\":\"Invalid member data\"}"
+                        );
+                    }
 
                 } else {
 
@@ -247,7 +483,7 @@ public class BookApiServer {
             });
 
             // =================================================
-            // BOOK ISSUE INSERT API
+            // BOOK ISSUE  API
             // =================================================
 
             // Register the book issue API endpoint
@@ -258,6 +494,49 @@ public class BookApiServer {
 
                 System.out.println("Book Issue API Request Method: " + method);
 
+
+                // =================================================
+                // BOOK ISSUE GET API
+                // =================================================
+                if(method.equals("GET")){
+                    try{
+                        // create bookdao objec
+                        BookIssueDAO bookIssueDAO = new BookIssueDAO();
+
+                        // Retrieve all books from PostgreSQL
+                        List<BookIssue> bookIssues = bookIssueDAO.getAllBookIssues();
+
+                        // print retrieved book_issue count
+                        System.out.println("Total book_issue retrieved: " + bookIssues.size());
+
+                        // convert java book_issue list into JSON
+                        String response = objectMapper.writeValueAsString(bookIssues);
+
+                        // HTTP 200 means successful request
+                        sendResponse(exchange, 200, response);
+                        System.out.println("Book Issue retreived successfully!");
+
+                    }catch (SQLException e){
+                        // print database error
+                        System.out.println("failed to retriever book_issue!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to retrieve book_issue\"}"
+                        );
+                    } catch (Exception e) {
+                        // handle other errors
+                        System.out.println("Something went wrong!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Internal server error\"}"
+                        );
+                    }
+                }
+                // =================================================
+                // BOOK ISSUE POST API
+                // =================================================
                 if (method.equals("POST")) {
 
                     try {

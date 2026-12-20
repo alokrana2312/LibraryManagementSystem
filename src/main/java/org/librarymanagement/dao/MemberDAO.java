@@ -1,5 +1,6 @@
 package org.librarymanagement.dao;
 
+import org.librarymanagement.model.Book;
 import org.librarymanagement.model.Member;
 import org.librarymanagement.util.DBConnection;
 
@@ -8,6 +9,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MemberDAO {
 
@@ -46,6 +49,70 @@ public class MemberDAO {
 
         }
         throw new SQLException("Member insertion failed");
+    }
+   //===========================================//
+   // Update an existing book in the database   //
+  //===========================================//
+    public boolean updateMember(Member member) throws SQLException {
+
+        // SQL query to update member details
+        String sql = "UPDATE public.members " +
+                "SET name = ?, email = ?, phone = ? " +
+                "WHERE member_id = ?";
+
+
+        // Establish database connection...
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement pmst = conn.prepareStatement(sql)) {
+
+            // Set update book details
+            pmst.setString(1, member.getName());
+            pmst.setString(2, member.getEmail());
+            pmst.setString(3,member.getPhone());
+            pmst.setInt(4,member.getMemberId());
+
+            // Execute Update query
+            int rowsUpdated = pmst.executeUpdate();
+
+            // Return true if a book was updated
+            return rowsUpdated > 0;
+        }
+    }
+    //==========================================
+    // Get all Member from the database
+    //==========================================
+    public List<Member> getAllMembers() throws SQLException{
+
+        String sql = "SELECT member_id, name, email, phone, joined_on " +
+                "FROM public.members ORDER BY member_id";
+
+        // Create a list to store books
+        List<Member> members = new ArrayList<>();
+
+        // Establish database connection
+        try(Connection conn = DBConnection.getConnection();
+            PreparedStatement pst = conn.prepareStatement(sql);
+            ResultSet rs = pst.executeQuery()){
+
+            // Read each row from the result
+            while(rs.next()){
+
+                // create book object
+                Member member = new Member();
+
+                // set database value into book object
+                member.setMemberId(rs.getInt("member_id"));
+                member.setName(rs.getString("name"));
+                member.setEmail(rs.getString("email"));
+                member.setPhone(rs.getString("phone"));
+
+                // Add book to the list
+                members.add(member);
+
+            }
+        }
+        // return all books
+        return members;
     }
 }
 

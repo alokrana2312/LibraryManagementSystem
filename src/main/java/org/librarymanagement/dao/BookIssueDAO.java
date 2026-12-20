@@ -7,6 +7,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BookIssueDAO {
 
@@ -45,5 +47,53 @@ public class BookIssueDAO {
 
         }
         throw new SQLException("Book issue insertion failed!");
+    }
+    //=================================================
+    // Get all book issue records from the database.
+    //=================================================
+    public List<BookIssue> getAllBookIssues() throws SQLException{
+
+        List<BookIssue> bookIssues  = new ArrayList<>();
+
+        String sql = "SELECT issue_id, book_id, member_id, issue_date, " +
+                "due_date, return_date, status " +
+                "FROM public.book_issues ORDER BY issue_id";
+
+        try(Connection conn = DBConnection.getConnection();
+            PreparedStatement pst = conn.prepareStatement(sql);
+            ResultSet rs = pst.executeQuery()){
+
+            // Read each book issue record.
+            while (rs.next()){
+                BookIssue bookIssue = new BookIssue();
+
+                bookIssue.setIssueId(rs.getInt("issue_id"));
+                bookIssue.setBookId(rs.getInt("book_id"));
+                bookIssue.setMemberId(rs.getInt("member_id"));
+
+                if(rs.getDate("issue_date") != null){
+                    bookIssue.setIssueDate(
+                            rs.getDate("issue_date").toLocalDate()
+                    );
+                }
+
+                if(rs.getDate("due_date")!= null){
+                    bookIssue.setDueDate(
+                            rs.getDate("due_date").toLocalDate()
+                    );
+                }
+
+                if(rs.getDate("return_date") != null){
+                    bookIssue.setReturnDate(
+                            rs.getDate("return_date").toLocalDate()
+                    );
+                }
+
+                bookIssue.setStatus(rs.getString("status"));
+
+                bookIssues.add(bookIssue);
+            }
+        }
+        return bookIssues;
     }
 }
