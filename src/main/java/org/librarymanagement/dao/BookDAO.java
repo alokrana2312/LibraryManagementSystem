@@ -120,4 +120,39 @@ public class BookDAO {
         // return all books
         return books;
     }
+    //======================================================
+    // GET a book by its ID from the database
+    //======================================================
+
+    public Book getBookById(int bookId) throws SQLException{
+
+        String sql = "SELECT book_id, title, author, total_copies, available_copies " +
+                "FROM public.books WHERE book_id = ?";
+
+        try(Connection conn = DBConnection.getConnection();
+            PreparedStatement psmt = conn.prepareStatement(sql)){
+
+            // Set the book ID in the sql query
+            psmt.setInt(1,bookId);
+
+            try(ResultSet rs = psmt.executeQuery()){
+
+                // check if the book exists
+                if (rs.next()) {
+
+                    Book book = new Book();
+
+                    book.setBookId(rs.getInt("book_id"));
+                    book.setTitle(rs.getString("title"));
+                    book.setAuthor(rs.getString("author"));
+                    book.setTotalCopies(rs.getInt("total_copies"));
+                    book.setAvailableCopies(rs.getInt("available_copies"));
+
+                    return book;
+                }
+            }
+        }
+        // Return null if the book does not exist.
+        return null;
+    }
 }

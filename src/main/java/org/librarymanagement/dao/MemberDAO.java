@@ -114,5 +114,38 @@ public class MemberDAO {
         // return all books
         return members;
     }
+    //======================================================
+    // GET a book by its ID from the database
+    //======================================================
+    public Member getMemberById(int memberId) throws SQLException{
+
+        String sql = "SELECT member_id, name, email, phone, joined_on " +
+                "FROM public.members WHERE member_id = ?";
+
+        try(Connection conn = DBConnection.getConnection();
+            PreparedStatement psmt = conn.prepareStatement(sql)){
+
+            // Set the book ID in the sql query
+            psmt.setInt(1,memberId);
+
+            try(ResultSet rs = psmt.executeQuery()){
+
+                // check if the book exists
+                if (rs.next()) {
+
+                    Member member = new Member();
+
+                    member.setMemberId(rs.getInt("member_id"));
+                    member.setName(rs.getString("name"));
+                    member.setEmail(rs.getString("email"));
+                    member.setJoinedOn(rs.getDate("joined_on").toLocalDate());
+
+                    return member;
+                }
+            }
+        }
+        // Return null if the book does not exist.
+        return null;
+    }
 }
 

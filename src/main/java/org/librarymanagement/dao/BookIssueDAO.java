@@ -96,4 +96,59 @@ public class BookIssueDAO {
         }
         return bookIssues;
     }
+     //=====================================================
+    // Get a book issue by its ID from the database.
+   //=====================================================
+    public BookIssue getBookIssueById(int bookIssueId) throws SQLException {
+
+        String sql = "SELECT issue_id, book_id, member_id, issue_date, " +
+                "due_date, return_date, status " +
+                "FROM public.book_issues WHERE issue_id = ?";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement psmt = conn.prepareStatement(sql)) {
+
+            // Set the issue ID in the SQL query.
+            psmt.setInt(1, bookIssueId);
+
+            try (ResultSet rs = psmt.executeQuery()) {
+
+                // Check if the issue exists.
+                if (rs.next()) {
+
+                    BookIssue bookIssue = new BookIssue();
+
+                    bookIssue.setIssueId(rs.getInt("issue_id"));
+                    bookIssue.setBookId(rs.getInt("book_id"));
+                    bookIssue.setMemberId(rs.getInt("member_id"));
+
+                    if (rs.getDate("issue_date") != null) {
+                        bookIssue.setIssueDate(
+                                rs.getDate("issue_date").toLocalDate()
+                        );
+                    }
+
+                    if (rs.getDate("due_date") != null) {
+                        bookIssue.setDueDate(
+                                rs.getDate("due_date").toLocalDate()
+                        );
+                    }
+
+                    if (rs.getDate("return_date") != null) {
+                        bookIssue.setReturnDate(
+                                rs.getDate("return_date").toLocalDate()
+                        );
+                    }
+
+                    bookIssue.setStatus(rs.getString("status"));
+
+                    return bookIssue;
+                }
+            }
+        }
+
+        // Return null if the book issue does not exist.
+        return null;
+    }
+
 }
