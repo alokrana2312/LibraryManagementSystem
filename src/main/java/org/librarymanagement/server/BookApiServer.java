@@ -276,7 +276,71 @@ public class BookApiServer {
                         );
                     }
 
-                } else {
+                }
+                // =================================================
+                // BOOK DELETE API
+                // =================================================
+                else if(method.equals("DELETE")){
+                     try{
+
+                         // Create BookDAO object
+                         BookDAO bookDAO = new BookDAO();
+
+                         // Get the requested URl path.
+                         String path = exchange.getRequestURI().getPath();
+
+                         // check if the request contains a book id.
+                         if(path.matches("/books/\\d+")){
+
+                             // Extract book id from the url.
+                             int bookId = Integer.parseInt(
+                                     path.substring("/books/".length())
+                             );
+
+                             // Delete book by id
+                             boolean isDeleted = bookDAO.deleteBook(bookId);
+
+                             if(isDeleted){
+                                 System.out.println("Book deleted successfully!");
+
+                                 sendResponse(exchange,200,
+                                         "{\"message\":\"Book deleted successfully\"}"
+                                 );
+                             }else {
+                                 // Return 404 if book does not exist.
+                                 sendResponse(exchange,404,
+                                         "{\"message\":\"Book not found\"}"
+                                 );
+                             }
+                         }else {
+
+                             // Book ID is required for DELETE request.
+                             sendResponse(exchange,400,
+                                     "{\"message\":\"Book ID is required\"}"
+                             );
+                         }
+
+                     }catch (SQLException e){
+
+                         // handle database errors.
+                         System.out.println("Failed to delete book!");
+                         e.printStackTrace();
+
+                         sendResponse(exchange,500,
+                                 "{\"message\":\"Failed to delete book. It may have existing issue records.\"}"
+                         );
+                     } catch (Exception e) {
+
+                         // Handle other errors
+                         System.out.println("Something went wrong!");
+                         e.printStackTrace();
+
+                         sendResponse(exchange,500,
+                                 "{\"message\":\"Internal server error\"}"
+                         );
+                     }
+                }
+                else {
 
                     // Handle unsupported HTTP methods
                     sendResponse(
@@ -536,7 +600,71 @@ public class BookApiServer {
                         );
                     }
 
-                } else {
+                }
+                // =================================================
+                // MEMBER DELETE API
+                // =================================================
+                else if(method.equals("DELETE")){
+                    try{
+
+                        // Create MemberDAO object
+                        MemberDAO memberDAO = new MemberDAO();
+
+                        // Get the requested URl path.
+                        String path = exchange.getRequestURI().getPath();
+
+                        // check if the request contains a member id.
+                        if(path.matches("/members/\\d+")){
+
+                            // Extract member id from the url.
+                            int memberId = Integer.parseInt(
+                                    path.substring("/members/".length())
+                            );
+
+                            // Delete book by id
+                            boolean isDeleted = memberDAO.deleteMember(memberId);
+
+                            if(isDeleted){
+                                System.out.println("Member deleted successfully!");
+
+                                sendResponse(exchange,200,
+                                        "{\"message\":\"Member deleted successfully\"}"
+                                );
+                            }else {
+                                // Return 404 if book does not exist.
+                                sendResponse(exchange,404,
+                                        "{\"message\":\"Member not found\"}"
+                                );
+                            }
+                        }else {
+
+                            // Member ID is required for DELETE request.
+                            sendResponse(exchange,400,
+                                    "{\"message\":\"Member ID is required\"}"
+                            );
+                        }
+
+                    }catch (SQLException e){
+
+                        // handle database errors.
+                        System.out.println("Failed to delete member!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to delete member. It may have existing issue records.\"}"
+                        );
+                    } catch (Exception e) {
+
+                        // Handle other errors
+                        System.out.println("Something went wrong!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Internal server error\"}"
+                        );
+                    }
+                }
+                else {
 
                     // Handle unsupported HTTP methods
                     sendResponse(

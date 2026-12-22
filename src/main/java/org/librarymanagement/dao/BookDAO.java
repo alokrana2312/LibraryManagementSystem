@@ -155,4 +155,26 @@ public class BookDAO {
         // Return null if the book does not exist.
         return null;
     }
+
+    //=====================================================
+    // Delete a book by its id from the database.
+    //=====================================================
+    public boolean deleteBook(int bookId) throws SQLException{
+
+        String sql = "Delete from public.books where book_id = ?";
+
+        try(Connection conn = DBConnection.getConnection();
+           PreparedStatement psmt = conn.prepareStatement(sql)){
+
+            // set the book ID in the sql query
+            psmt.setInt(1,bookId);
+
+            // Execute Delete query.
+            int rowsDeleted = psmt.executeUpdate();
+
+            // Return true if a book was deleted.
+            return rowsDeleted > 0;
+        }
+
+    }
 }
