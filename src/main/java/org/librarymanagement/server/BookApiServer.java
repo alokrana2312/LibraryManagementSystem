@@ -58,27 +58,60 @@ public class BookApiServer {
                 String method = exchange.getRequestMethod();
 
                 System.out.println("Book API Request Method: " + method);
+
                 // =================================================
                 // BOOK GET API
                 // =================================================
                 if(method.equals("GET")){
                     try{
-                        // create bookdao objec
+                        // create bookdao object
                         BookDAO bookDAO = new BookDAO();
 
-                        // Retrieve all books from PostgreSQL
-                        List<Book> books = bookDAO.getAllBooks();
+                        //======================================
+                        // Get the requested URL path.
+                        String path = exchange.getRequestURI().getPath();
 
-                        // print retrieved books count
-                        System.out.println("Total books retrieved: " + books.size());
+                        // check if the request contains a book ID.
+                        if(path.matches("/books/\\d+")){
 
-                        // convert java book list into json
-                        String response = objectMapper.writeValueAsString(books);
+                            // Extract book ID from the URL.
+                            int bookId = Integer.parseInt(
+                                    path.substring("/books/".length())
+                            );
 
-                        // HTTP 200 means successful request
-                        sendResponse(exchange, 200, response);
+                            // Retrieve book by ID
+                            Book book = bookDAO.getBookById(bookId);
 
-                        System.out.println("Books retreived successfully!");
+                            if(book != null){
+
+                                // convert java book object into JSON
+                                String response = objectMapper.writeValueAsString(book);
+
+                                System.out.println("Book retrieved successfully!");
+                                sendResponse(exchange,200,response);
+                            }else {
+                                // Return 404 if book does not exist.
+                                sendResponse(exchange,400,
+                                        "{\"message\":\"Book not found\"}"
+                                );
+                            }
+
+                        }else {
+
+                            // Retrieve all books from PostgreSQL
+                            List<Book> books = bookDAO.getAllBooks();
+
+                            // print retrieved books count
+                            System.out.println("Total books retrieved: " + books.size());
+
+                            // convert java book list into JSON
+                            String response = objectMapper.writeValueAsString(books);
+
+                            // HTTP 200 means successful request
+                            sendResponse(exchange, 200, response);
+                            System.out.println("Books retreived successfully!");
+                        }
+
                     }catch (SQLException e){
                         // print database error
                         System.out.println("failed to retriever books!");
@@ -273,18 +306,50 @@ public class BookApiServer {
                         // create bookdao object
                         MemberDAO memberDAO = new MemberDAO();
 
-                        // Retrieve all member from PostgreSQL
-                        List<Member> members = memberDAO.getAllMembers();
+                        //  Get the requested URL path.
+                        String path = exchange.getRequestURI().getPath();
 
-                        // print retrieved member count
-                        System.out.println("Total membes retrieved: " + members.size());
+                        // check if the request contains a member ID.
+                        if(path.matches("/members/\\d+")){
 
-                        // convert java member list into JSON
-                        String response = objectMapper.writeValueAsString(members);
+                            // Extract member ID from the URL.
+                            int memberId = Integer.parseInt(
+                                    path.substring("/members/".length())
+                            );
 
-                        // HTTP 200 means successful request
-                        sendResponse(exchange, 200, response);
-                        System.out.println("Members retreived successfully!");
+                            // Retrieve member by ID.
+                            Member member = memberDAO.getMemberById(memberId);
+
+                            if(member != null){
+
+                                // convert java member object into JSON
+                                String response = objectMapper.writeValueAsString(member);
+
+                                System.out.println("Member retrieved successfully!");
+                                sendResponse(exchange,200,response);
+                            }else {
+
+                                // returns 404 if member does not exist.
+                                sendResponse(exchange,404,
+                                        "{\"message\":\"Member not found\"}"
+                                );
+                            }
+
+                        }else {
+
+                            // Retrieve all member from PostgreSQL
+                            List<Member> members = memberDAO.getAllMembers();
+
+                            // print retrieved member count
+                            System.out.println("Total membes retrieved: " + members.size());
+
+                            // convert java member list into JSON
+                            String response = objectMapper.writeValueAsString(members);
+
+                            // HTTP 200 means successful request
+                            sendResponse(exchange, 200, response);
+                            System.out.println("Members retreived successfully!");
+                        }
 
                     }catch (SQLException e){
                         // print database error
@@ -503,18 +568,51 @@ public class BookApiServer {
                         // create bookdao objec
                         BookIssueDAO bookIssueDAO = new BookIssueDAO();
 
-                        // Retrieve all books from PostgreSQL
-                        List<BookIssue> bookIssues = bookIssueDAO.getAllBookIssues();
+                        // get the request URL path
+                        String path = exchange.getRequestURI().getPath();
 
-                        // print retrieved book_issue count
-                        System.out.println("Total book_issue retrieved: " + bookIssues.size());
+                        // check if the request constains a book issue ID.
+                        if(path.matches("/book-issues/\\d+")){
 
-                        // convert java book_issue list into JSON
-                        String response = objectMapper.writeValueAsString(bookIssues);
+                            // Extract issue ID from the URL
+                            int bookIssueId = Integer.parseInt(
+                                    path.substring("/book-issues/".length())
+                            );
 
-                        // HTTP 200 means successful request
-                        sendResponse(exchange, 200, response);
-                        System.out.println("Book Issue retreived successfully!");
+                            // Retreive book issue by ID.
+                            BookIssue bookIssue = bookIssueDAO.getBookIssueById(bookIssueId);
+
+                            if(bookIssue != null){
+
+                                // convert Java BookIssue object into JSON
+                                String response = objectMapper.writeValueAsString(bookIssue);
+
+                                System.out.println("Book issue retrieved successfully!");
+
+                                sendResponse(exchange,200, response);
+                            }
+                            else{
+                                // return 404 if book issue does not exist
+                                sendResponse(exchange,404,
+                                        "{\"message\":\"Book issue not found\"}"
+                                );
+                            }
+
+                        }else {
+
+                            // Retrieve all books from PostgreSQL
+                            List<BookIssue> bookIssues = bookIssueDAO.getAllBookIssues();
+
+                            // print retrieved book_issue count
+                            System.out.println("Total book_issue retrieved: " + bookIssues.size());
+
+                            // convert java book_issue list into JSON
+                            String response = objectMapper.writeValueAsString(bookIssues);
+
+                            // HTTP 200 means successful request
+                            sendResponse(exchange, 200, response);
+                            System.out.println("Book Issue retreived successfully!");
+                        }
 
                     }catch (SQLException e){
                         // print database error
