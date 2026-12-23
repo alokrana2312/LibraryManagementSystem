@@ -147,5 +147,27 @@ public class MemberDAO {
         // Return null if the book does not exist.
         return null;
     }
+
+    //=====================================================
+    // Delete a member by its id from the database.
+    //=====================================================
+    public boolean deleteMember(int memberId) throws SQLException{
+
+        String sql = "Delete from public.members where member_id = ?";
+
+        try(Connection conn = DBConnection.getConnection();
+            PreparedStatement psmt = conn.prepareStatement(sql)){
+
+            // set the member ID in the sql query
+            psmt.setInt(1,memberId);
+
+            // Execute Delete query.
+            int rowsDeleted = psmt.executeUpdate();
+
+            // Return true if a member was deleted.
+            return rowsDeleted > 0;
+        }
+
+    }
 }
 
