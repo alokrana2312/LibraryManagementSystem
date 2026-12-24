@@ -16,6 +16,7 @@ import org.librarymanagement.model.Book;
 import org.librarymanagement.model.Member;
 import org.librarymanagement.model.BookIssue;
 
+import javax.print.attribute.standard.NumberOfInterveningJobs;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -691,8 +692,8 @@ public class BookApiServer {
                 // =================================================
                 // BOOK ISSUE GET API
                 // =================================================
-                if(method.equals("GET")){
-                    try{
+                if (method.equals("GET")) {
+                    try {
                         // create bookdao objec
                         BookIssueDAO bookIssueDAO = new BookIssueDAO();
 
@@ -700,7 +701,7 @@ public class BookApiServer {
                         String path = exchange.getRequestURI().getPath();
 
                         // check if the request constains a book issue ID.
-                        if(path.matches("/book-issues/\\d+")){
+                        if (path.matches("/book-issues/\\d+")) {
 
                             // Extract issue ID from the URL
                             int bookIssueId = Integer.parseInt(
@@ -710,23 +711,22 @@ public class BookApiServer {
                             // Retreive book issue by ID.
                             BookIssue bookIssue = bookIssueDAO.getBookIssueById(bookIssueId);
 
-                            if(bookIssue != null){
+                            if (bookIssue != null) {
 
                                 // convert Java BookIssue object into JSON
                                 String response = objectMapper.writeValueAsString(bookIssue);
 
                                 System.out.println("Book issue retrieved successfully!");
 
-                                sendResponse(exchange,200, response);
-                            }
-                            else{
+                                sendResponse(exchange, 200, response);
+                            } else {
                                 // return 404 if book issue does not exist
-                                sendResponse(exchange,404,
+                                sendResponse(exchange, 404,
                                         "{\"message\":\"Book issue not found\"}"
                                 );
                             }
 
-                        }else {
+                        } else {
 
                             // Retrieve all books from PostgreSQL
                             List<BookIssue> bookIssues = bookIssueDAO.getAllBookIssues();
@@ -742,12 +742,12 @@ public class BookApiServer {
                             System.out.println("Book Issue retreived successfully!");
                         }
 
-                    }catch (SQLException e){
+                    } catch (SQLException e) {
                         // print database error
                         System.out.println("failed to retriever book_issue!");
                         e.printStackTrace();
 
-                        sendResponse(exchange,500,
+                        sendResponse(exchange, 500,
                                 "{\"message\":\"Failed to retrieve book_issue\"}"
                         );
                     } catch (Exception e) {
@@ -755,7 +755,7 @@ public class BookApiServer {
                         System.out.println("Something went wrong!");
                         e.printStackTrace();
 
-                        sendResponse(exchange,500,
+                        sendResponse(exchange, 500,
                                 "{\"message\":\"Internal server error\"}"
                         );
                     }
@@ -830,6 +830,86 @@ public class BookApiServer {
                                 exchange,
                                 400,
                                 "{\"message\":\"Invalid book issue data\"}"
+                        );
+                    }
+
+                }
+                // =================================================
+                // BOOK RETURN API
+                // =================================================
+                else if (method.equals("PUT")) {
+
+                    try{
+                        // get the requested URL path.
+                        String path = exchange.getRequestURI().getPath();
+
+                        // Check whether the URL contains an issue ID.
+                        if(path.matches("/book-issues/\\d+/return")){
+
+                            // Extract issue ID from the URL
+                            String[] pathParts = path.split("/");
+
+                            int issueId = Integer.parseInt(pathParts[2]);
+
+                            // Create BookIssueDAO object
+                            BookIssueDAO bookIssueDAO = new BookIssueDAO();
+
+                            // check whether the issue exists.
+                            BookIssue bookIssue = bookIssueDAO.getBookIssueById(issueId);
+
+                            if(bookIssue == null){
+                                // return 404 if issue does not exist
+                                sendResponse(exchange,404,
+                                        "{\"message\":\"Book issue not found\"}"
+                                );
+                            }else{
+                                // return  the book using DAO method.
+                                boolean isReturned = bookIssueDAO.returnBook(issueId);
+
+                                if(isReturned){
+
+                                    // Prepare success response
+                                    Map<String,Object> responseDate = new HashMap<>();
+
+                                    responseDate.put("message", "Book returned successfully");
+                                    responseDate.put("issued", issueId);
+                                    responseDate.put("status","RETURNED");
+
+
+                                    String response = objectMapper.writeValueAsString(responseDate);
+
+                                    sendResponse(exchange,200, response);
+
+                                    System.out.println("Book returned successfully!");
+                                }else {
+                                    // Book is already returned.
+                                    sendResponse(exchange,409,
+                                            "{\"message\":\"Book is already returned\"}"
+                                    );
+                                }
+
+                            }
+                        }else {
+                            // Invalid return URL.
+                            sendResponse(exchange,400,
+                                    "{\"message\":\"Invalid book return URL\"}"
+                            );
+                        }
+                    }catch (SQLException e){
+                        // Handle database errors.
+                        System.out.println("Book return failed!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Failed to return book\"}"
+                        );
+                    }catch (Exception e){
+                        // Handle other errors.
+                        System.out.println("Something went wrong!");
+                        e.printStackTrace();
+
+                        sendResponse(exchange,500,
+                                "{\"message\":\"Internal server error\"}"
                         );
                     }
 

@@ -96,7 +96,7 @@ public class BookIssueDAO {
         }
         return bookIssues;
     }
-     //=====================================================
+    //=====================================================
     // Get a book issue by its ID from the database.
    //=====================================================
     public BookIssue getBookIssueById(int bookIssueId) throws SQLException {
@@ -150,5 +150,109 @@ public class BookIssueDAO {
         // Return null if the book issue does not exist.
         return null;
     }
+    //=====================================================
+    // Return a book and update its available copies.
+    //=====================================================
 
+    public boolean returnBook(int issueId) throws SQLException {
+
+        Connection conn = null;
+
+        try {
+
+            // Establish database connection
+            conn = DBConnection.getConnection();
+
+            // Disable auto-commit to start a transaction
+            conn.setAutoCommit(false);
+
+            // Step 1: Find the issue record and lock it.
+            String selectSql =
+                    "SELECT book_id, status " +
+                            "FROM public.book_issues " +
+                            "WHERE issue_id = ? FOR UPDATE";
+
+            int bookId;
+
+            try (PreparedStatement psmt = conn.prepareStatement(selectSql)) {
+
+                psmt.setInt(1, issueId);
+
+                try (ResultSet rs = psmt.executeQuery()) {
+
+                    // Check whether the issue exists.
+                    if (!rs.next()) {
+                        conn.rollback();
+                        return false;
+                    }
+
+                    // Check whether the book is already returned.
+                    if (!"ISSUED".equals(rs.getString("status"))) {
+                        conn.rollback();
+                        return false;
+                    }
+
+                    bookId = rs.getInt("book_id");
+                }
+            }
+
+            // Step 2: Update the book issue record.
+            String returnSql =
+                    "UPDATE public.book_issues " +
+                            "SET return_date = CURRENT_DATE, status = 'RETURNED' " +
+                            "WHERE issue_id = ?";
+
+            try (PreparedStatement returnStatement = conn.prepareStatement(returnSql)) {
+
+                returnStatement.setInt(1, issueId);
+
+                // Execute UPDATE query.
+                int rowsUpdated = returnStatement.executeUpdate();
+
+                // Check whether the issue record was updated.
+                if (rowsUpdated == 0) {
+                    throw new SQLException("Book return update failed");
+                }
+            }
+
+            // Step 3: Increase the available book copies.
+            String bookSql =
+                    "UPDATE public.books " +
+                            "SET available_copies = available_copies + 1 " +
+                            "WHERE book_id = ? AND available_copies < total_copies";
+
+            try (PreparedStatement bookStatement = conn.prepareStatement(bookSql)) {
+
+                bookStatement.setInt(1, bookId);
+
+                int rowsUpdated = bookStatement.executeUpdate();
+
+                // Rollback if the book stock could not be updated.
+                if (rowsUpdated == 0) {
+                    throw new SQLException("Book stock update failed");
+                }
+            }
+
+            // Step 4: Save both database updates.
+            conn.commit();
+
+            return true;
+
+        } catch (SQLException e) {
+
+            // Undo database changes if an error occurs.
+            if (conn != null) {
+                conn.rollback();
+            }
+
+            throw e;
+
+        } finally {
+
+            // Close the connection.
+            if (conn != null) {
+                conn.close();
+            }
+        }
+    }
 }
